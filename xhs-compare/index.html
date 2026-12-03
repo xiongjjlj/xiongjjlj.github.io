@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARKEVO 小红书视觉排版对比 — Gemini 4 Argon vs. Codex</title>
+<style>
+  :root {
+    --bg: #101010;
+    --surface: #161615;
+    --surface-2: #1D1D1B;
+    --paper: #EEEDE8;
+    --ink: #EEEDE8;
+    --mist: #A4A4A0;
+    --stone: #656561;
+    --accent: #D44332;
+    --argon: #4E9F6E;
+    --codex: #3B82F6;
+    --line: rgba(238, 237, 232, 0.16);
+    --sans: 'Inter', 'PingFang SC', 'Hiragino Sans GB', system-ui, sans-serif;
+    --serif: 'Songti SC', 'LiSong Pro', 'STSong', serif;
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* Top Sticky Header */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(16, 16, 16, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    display: block;
+  }
+  .brand-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .brand-title span {
+    color: var(--accent);
+    margin: 0 6px;
+  }
+  .brand-sub {
+    font-size: 13px;
+    color: var(--mist);
+    border-left: 1px solid var(--line);
+    padding-left: 14px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .seg-group {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 3px;
+  }
+  .seg-btn {
+    background: transparent;
+    border: none;
+    color: var(--mist);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .seg-btn:hover { color: var(--ink); }
+  .seg-btn.active {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .seg-btn.active.accent {
+    background: var(--accent);
+    color: var(--ink);
+  }
+
+  /* Summary Banner */
+  .summary-bar {
+    max-width: 1680px;
+    margin: 24px auto 0;
+    padding: 0 32px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .model-meta {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+  .model-meta.argon { border-top: 3px solid var(--accent); }
+  .model-meta.codex { border-top: 3px solid #656561; }
+  .mm-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .mm-name {
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mm-badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    text-transform: uppercase;
+    background: rgba(212, 67, 50, 0.2);
+    color: #FF8B7D;
+    border: 1px solid rgba(212, 67, 50, 0.45);
+  }
+  .mm-badge.neutral {
+    background: rgba(238, 237, 232, 0.1);
+    color: var(--mist);
+    border-color: var(--line);
+  }
+  .mm-desc {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--mist);
+  }
+  .mm-desc strong { color: var(--ink); }
+  .mm-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .mm-tag {
+    font-size: 11.5px;
+    font-family: var(--mono);
+    color: var(--ink);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    padding: 3px 9px;
+  }
+
+  /* Main Container */
+  .main-wrap {
+    max-width: 1680px;
+    margin: 24px auto 64px;
+    padding: 0 32px;
+  }
+
+  /* View 1: Mapped Section-by-Section Comparison */
+  .section-pair {
+    margin-bottom: 36px;
+    border: 1px solid var(--line);
+    background: #131312;
+  }
+  .sp-header {
+    padding: 14px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .sp-title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sp-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(212, 67, 50, 0.14);
+    border: 1px solid rgba(212, 67, 50, 0.4);
+    padding: 2px 8px;
+  }
+  .sp-note {
+    font-size: 13px;
+    color: var(--mist);
+  }
+  .sp-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    divide-x: 1px solid var(--line);
+  }
+  .sp-col {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .sp-col + .sp-col {
+    border-left: 1px solid var(--line);
+  }
+  .col-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mist);
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .col-label .dot-a { color: var(--accent); }
+  .col-label .dot-c { color: #A4A4A0; }
+
+  .cards-wrap {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    justify-items: center;
+  }
+  .cards-wrap.multi-2 {
+    grid-template-columns: repeat(2, 1fr);
+    align-items: start;
+  }
+  .cards-wrap.multi-3 {
+    grid-template-columns: repeat(3, 1fr);
+    align-items: start;
+  }
+
+  .img-card {
+    width: 100%;
+    max-width: 520px;
+    background: #0A0A0A;
+    border: 1px solid rgba(238, 237, 232, 0.22);
+    overflow: hidden;
+    cursor: zoom-in;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    position: relative;
+  }
+  .cards-wrap.multi-2 .img-card,
+  .cards-wrap.multi-3 .img-card {
+    max-width: 100%;
+  }
+  .img-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .img-card img {
+    width: 100%;
+    height: auto;
+    display: block;
+    aspect-ratio: 3 / 4;
+    object-fit: contain;
+    background: #101010;
+  }
+  .img-cap {
+    padding: 8px 12px;
+    background: #161615;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--mist);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .img-cap span { color: var(--ink); font-weight: 600; }
+
+  /* View 2: Interactive Phone Carousel Simulator */
+  .carousel-stage {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+  .phone-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .pp-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pp-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .pp-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .nav-btn:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .nav-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .pp-counter {
+    font-family: var(--mono);
+    font-size: 13px;
+    min-width: 64px;
+    text-align: center;
+    color: var(--ink);
+  }
+  .phone-frame {
+    width: 100%;
+    max-width: 540px;
+    border: 1px solid rgba(238, 237, 232, 0.25);
+    background: #080808;
+    position: relative;
+    cursor: zoom-in;
+  }
+  .phone-frame img {
+    width: 100%;
+    height: auto;
+    display: block;
+    aspect-ratio: 3 / 4;
+  }
+  .thumb-strip {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .t-item {
+    width: 58px;
+    flex: 0 0 58px;
+    border: 2px solid transparent;
+    opacity: 0.5;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .t-item.active {
+    border-color: var(--accent);
+    opacity: 1;
+  }
+  .t-item img {
+    width: 100%;
+    height: auto;
+    display: block;
+    aspect-ratio: 3 / 4;
+  }
+
+  /* View 3: Full Contact Sheet Grid */
+  .sheet-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  .sheet-col {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 20px;
+  }
+  .sheet-col-hdr {
+    font-size: 16px;
+    font-weight: 700;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+  }
+  .sheet-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  /* View 4: Copy Comparison */
+  .copy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  .copy-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 24px 28px;
+  }
+  .copy-box h3 {
+    font-family: var(--serif);
+    font-size: 20px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .copy-pre {
+    font-family: var(--sans);
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: #D8D7D2;
+    white-space: pre-wrap;
+  }
+
+  /* Lightbox Modal */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(8, 8, 8, 0.94);
+    backdrop-filter: blur(8px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .lightbox.open { display: flex; }
+  .lb-top {
+    width: 100%;
+    max-width: 1500px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .lb-close {
+    background: var(--accent);
+    color: var(--ink);
+    border: none;
+    padding: 8px 18px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .lb-body {
+    max-height: calc(100vh - 90px);
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: center;
+  }
+  .lb-body img {
+    max-height: calc(100vh - 100px);
+    max-width: 92vw;
+    width: auto;
+    height: auto;
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 1100px) {
+    .summary-bar, .sp-grid, .carousel-stage, .sheet-grid, .copy-grid {
+      grid-template-columns: 1fr;
+    }
+    .sp-col + .sp-col {
+      border-left: none;
+      border-top: 1px solid var(--line);
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand-row">
+    <svg class="brand-mark" viewBox="0 0 100 100">
+      <rect width="100" height="100" fill="#EEEDE8"/>
+      <path d="M0 0L25.778071 25.778071M100 0L58.262839 25.042297M100 100L58.837314 58.837314M0 100L25.042297 58.262839" fill="none" stroke="#101010" stroke-width="3.82"/>
+      <rect x="23.076923" y="23.076923" width="38.461538" height="38.461538" fill="#101010"/>
+    </svg>
+    <div class="brand-title">ARKEVO <span>×</span> 小红书视觉管线对比台</div>
+    <div class="brand-sub">《Frontier intelligence in the physical world》中文版 · 左 Argon vs. 右 Codex</div>
+  </div>
+
+  <div class="controls">
+    <div class="seg-group" id="codexModeGroup">
+      <button class="seg-btn active" data-codex="18">右栏：Codex 18页完整版</button>
+      <button class="seg-btn" data-codex="6">右栏：Codex 6页精简版</button>
+    </div>
+
+    <div class="seg-group" id="viewModeGroup">
+      <button class="seg-btn active accent" data-view="mapped">1. 按章节左右对照</button>
+      <button class="seg-btn" data-view="carousel">2. 模拟小红书翻页器</button>
+      <button class="seg-btn" data-view="sheet">3. 全览缩略图墙</button>
+      <button class="seg-btn" data-view="copy">4. 发布文案对比</button>
+    </div>
+  </div>
+</header>
+
+<section class="summary-bar">
+  <div class="model-meta argon">
+    <div class="mm-top">
+      <div class="mm-name">左侧：Gemini 4 Argon（独立制作 · 9 张 3:4 套图）</div>
+      <span class="mm-badge">对齐第一篇 Manifesto 官宣体</span>
+    </div>
+    <p class="mm-desc">
+      严格参照 Arkevo 小红书第一篇（<code>groundTruth/manifesto-article</code>）的<strong>拓扑 A 满版意境封面 + 四角透视准星框 + 明暗交替（深炭黑 #101010 ⇄ 暖骨纸 #EEEDE8）+ 尾页 X 光牡丹与底部巨幅渐变 ARKEVO 字标</strong>。在不压丢任何核心实验数据、19 项任务全表与两个完整 Case Study 调用链的前提下，做高信息密度杂志化编排。
+    </p>
+    <div class="mm-tags">
+      <span class="mm-tag">9 张 · 1800×2400 @2x</span>
+      <span class="mm-tag">拓扑 A 满版透视框封面</span>
+      <span class="mm-tag">深浅交替呼吸节奏</span>
+      <span class="mm-tag">含 19 项中英对照全表 + 6 张数据图</span>
+    </div>
+  </div>
+
+  <div class="model-meta codex">
+    <div class="mm-top">
+      <div class="mm-name" id="codexMetaTitle">右侧：Codex（18 张完整版 / 6 张精简版）</div>
+      <span class="mm-badge neutral" id="codexMetaBadge">拓扑 B 上图下字拼贴封面</span>
+    </div>
+    <p class="mm-desc" id="codexMetaDesc">
+      Codex 共生成了两个版本：<strong>18 张完整长文版</strong>（把文章按小节拆成 18 张浅底为主的单页卡片，包含参考文献页）与 <strong>6 张精简图文包</strong>（挑出酒瓶与鸡蛋作痛点标题，浓缩为 6 张）。封面采用<strong>拓扑 B（上 45% 暖骨纸网格拼贴 3 张图 + 下 55% 深炭黑大字）</strong>。可在右上角一键切换 18 页版或 6 页版。
+    </p>
+    <div class="mm-tags" id="codexMetaTags">
+      <span class="mm-tag">18 张 (长文版) / 6 张 (精简版)</span>
+      <span class="mm-tag">拓扑 B 拼贴板封面</span>
+      <span class="mm-tag">以暖骨纸浅底单卡为主</span>
+      <span class="mm-tag">单页单点拆分</span>
+    </div>
+  </div>
+</section>
+
+<main class="main-wrap">
+  <!-- VIEW 1: MAPPED COMPARISON -->
+  <div id="view-mapped"></div>
+
+  <!-- VIEW 2: CAROUSEL SIMULATOR -->
+  <div id="view-carousel" class="carousel-stage hidden">
+    <div class="phone-panel">
+      <div class="pp-head">
+        <div class="pp-title">左：Gemini 4 Argon（9 页套图）</div>
+        <div class="pp-nav">
+          <button class="nav-btn" id="argonPrev">← 上一页</button>
+          <span class="pp-counter" id="argonCounter">1 / 9</span>
+          <button class="nav-btn" id="argonNext">下一页 →</button>
+        </div>
+      </div>
+      <div class="phone-frame" id="argonFrame">
+        <img id="argonActiveImg" src="argon/01-cover.png" alt="">
+      </div>
+      <div class="thumb-strip" id="argonThumbs"></div>
+    </div>
+
+    <div class="phone-panel">
+      <div class="pp-head">
+        <div class="pp-title" id="codexCarouselTitle">右：Codex（18 页完整版）</div>
+        <div class="pp-nav">
+          <button class="nav-btn" id="codexPrev">← 上一页</button>
+          <span class="pp-counter" id="codexCounter">1 / 18</span>
+          <button class="nav-btn" id="codexNext">下一页 →</button>
+        </div>
+      </div>
+      <div class="phone-frame" id="codexFrame">
+        <img id="codexActiveImg" src="codex-18/01-封面.png" alt="">
+      </div>
+      <div class="thumb-strip" id="codexThumbs"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: FULL CONTACT SHEET -->
+  <div id="view-sheet" class="sheet-grid hidden">
+    <div class="sheet-col">
+      <div class="sheet-col-hdr">
+        <span>左：Gemini 4 Argon 全套 9 张预览（点击任意卡片放大）</span>
+        <span style="color:var(--accent);font-family:var(--mono);font-size:13px;">9 CARDS · 1800×2400</span>
+      </div>
+      <div class="sheet-cards" id="argonSheet"></div>
+    </div>
+    <div class="sheet-col">
+      <div class="sheet-col-hdr">
+        <span id="codexSheetHdr">右：Codex 全套预览（点击任意卡片放大）</span>
+        <span id="codexSheetCount" style="color:var(--mist);font-family:var(--mono);font-size:13px;">18 CARDS</span>
+      </div>
+      <div class="sheet-cards" id="codexSheet"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 4: COPY COMPARISON -->
+  <div id="view-copy" class="copy-grid hidden">
+    <div class="copy-box">
+      <h3>
+        <span>左：Gemini 4 Argon 中文小红书文案</span>
+        <span class="mm-badge">完整结构化技术导读</span>
+      </h3>
+      <div class="copy-pre" id="argonCopyText"></div>
+    </div>
+    <div class="copy-box">
+      <h3>
+        <span>右：Codex 中文小红书文案（含长文版 &amp; 6页版两套）</span>
+        <span class="mm-badge neutral">短文案叙事</span>
+      </h3>
+      <div class="copy-pre" id="codexCopyText"></div>
+    </div>
+  </div>
+</main>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox">
+  <div class="lb-top">
+    <span id="lbCaption">预览大图</span>
+    <button class="lb-close" id="lbClose">关闭 (ESC)</button>
+  </div>
+  <div class="lb-body">
+    <img id="lbImg" src="" alt="">
+  </div>
+</div>
+
+<script>
+const ARGON_PAGES = [
+  { file: "argon/01-cover.png", title: "01 · 封面（拓扑 A 满版宣言 + 三模型得分 HUD）" },
+  { file: "argon/02-page-1.png", title: "02 · 实验构建（5 项参数）+ Figure 1 全量 19 项任务矩阵" },
+  { file: "argon/03-page-2.png", title: "03 · Finding 1 动态交互（System 2 vs System 1 + 4 组实验对照）" },
+  { file: "argon/04-page-3.png", title: "04 · Finding 2 好奇心 & Finding 3 物理谨慎度（含 12.6N/24N & 0.75m/s）" },
+  { file: "argon/05-page-4.png", title: "05 · Finding 4 身体感知（含推书参考解对照）& Finding 5 基础感知" },
+  { file: "argon/06-page-5.png", title: "06 · Part 2 两种心智：Figure 2 动态零重叠互补 + Figure 3 3D vs 2D 几何" },
+  { file: "argon/07-page-6.png", title: "07 · Part 2 思考成本：Figure 4 + Figure 5 被拒调用链 + Figure 6 最高 1,546×" },
+  { file: "argon/08-page-7.png", title: "08 · Part 2 两大 Case Study 全步骤复盘 + 43 vs 99 步代价分析" },
+  { file: "argon/09-page-8.png", title: "09 · 5 大结论 + 4 大演进方向（X 光牡丹 + 底部巨幅渐变 ARKEVO 字标）" }
+];
+
+const CODEX_18_PAGES = [
+  { file: "codex-18/01-封面.png", title: "01 · 封面（拓扑 B 上图下字拼贴）" },
+  { file: "codex-18/02-要点.png", title: "02 · 研究概览（TL;DR 要点）" },
+  { file: "codex-18/03-实验设置.png", title: "03 · 实验设置与总分" },
+  { file: "codex-18/04-逐项结果.png", title: "04 · 19 项任务逐项结果" },
+  { file: "codex-18/05-动态.png", title: "05 · Finding 1 动态" },
+  { file: "codex-18/06-好奇心.png", title: "06 · Finding 2 好奇心" },
+  { file: "codex-18/07-谨慎.png", title: "07 · Finding 3 谨慎" },
+  { file: "codex-18/08-身体感知.png", title: "08 · Finding 4 身体感知" },
+  { file: "codex-18/09-基础感知.png", title: "09 · Finding 5 基础感知" },
+  { file: "codex-18/10-两种思路.png", title: "10 · Part 2 两种思路（动态任务对比）" },
+  { file: "codex-18/11-推理方式.png", title: "11 · Part 2 推理方式（3D vs 2D）" },
+  { file: "codex-18/12-推理预算.png", title: "12 · Part 2 推理预算（单步与被拒后）" },
+  { file: "codex-18/13-酒瓶推理量.png", title: "13 · Part 2 酒瓶任务推理量" },
+  { file: "codex-18/14-酒瓶逐步对照.png", title: "14 · Case 1 酒瓶逐步对照" },
+  { file: "codex-18/15-风吹小球逐步对照.png", title: "15 · Case 2 风吹小球逐步对照" },
+  { file: "codex-18/16-结论.png", title: "16 · 结论" },
+  { file: "codex-18/17-接下来的方向.png", title: "17 · 接下来的方向" },
+  { file: "codex-18/18-参考文献.png", title: "18 · 参考文献" }
+];
+
+const CODEX_6_PAGES = [
+  { file: "codex-6/01-封面.png", title: "01 · 封面（AI 会拿酒瓶，怎么就夹碎了鸡蛋？）" },
+  { file: "codex-6/02-实验设置.png", title: "02 · 实验设置（三款模型，同一台双臂机器人）" },
+  { file: "codex-6/03-动态任务.png", title: "03 · 动态任务对比" },
+  { file: "codex-6/04-酒瓶实验.png", title: "04 · 酒瓶实验（13,295 vs 444 tokens）" },
+  { file: "codex-6/05-共同盲点.png", title: "05 · 共同盲点（好奇心、谨慎、身体感知）" },
+  { file: "codex-6/06-下一步.png", title: "06 · 下一步方向" }
+];
+
+const MAPPED_18 = [
+  {
+    num: "SECTION 01",
+    title: "封面视觉对比（拓扑 A 满版意境宣言 vs. 拓扑 B 暖纸三图拼贴板）",
+    note: "Argon 对齐第一篇小红书 Manifesto 满版透视准星框 + 底部三模型得分 HUD；Codex 采用上图下字拼贴板",
+    argon: [0],
+    codex: [0]
+  },
+  {
+    num: "SECTION 02",
+    title: "实验设置 & Figure 1 全量 19 项桌面任务矩阵",
+    note: "Argon 在单张暖纸卡内高密度集成 5 大设置块 + 19 项中英对照全表 + 4 大维度实拍缩略图；Codex 拆分为 02 要点、03 实验设置、04 逐项结果共 3 张卡",
+    argon: [1],
+    codex: [1, 2, 3]
+  },
+  {
+    num: "SECTION 03",
+    title: "Part 1 · Finding 1：动态交互（Dynamics — System 2 vs. System 1）",
+    note: "Argon 采用深炭黑底展示 3 条论断 + 4 组实机双腕/顶置画面对照（24次反转、不规则果盘、3.9秒反弹橙子、摆动球捏飞）；Codex 采用浅底单页",
+    argon: [2],
+    codex: [4]
+  },
+  {
+    num: "SECTION 04",
+    title: "Part 1 · Finding 2 好奇心 & Finding 3 物理谨慎度",
+    note: "Argon 将好奇心（套盒找粉块 vs 隐藏戒指 2/5）与谨慎度（毫米级提酒瓶 vs 12.6N/24N 捏碎鸡蛋 vs 0.75m/s 洒水）整合为上下双章节暖纸页；Codex 拆为 06、07 两张卡",
+    argon: [3],
+    codex: [5, 6]
+  },
+  {
+    num: "SECTION 05",
+    title: "Part 1 · Finding 4 身体感知 & Finding 5 基础感知",
+    note: "Argon 在深炭黑页完整展示推书挡球失败 vs Ground Truth 标准参考解双图对比，以及暗光空杯误判与无力觉反馈；Codex 拆为 08、09 两张卡",
+    argon: [4],
+    codex: [7, 8]
+  },
+  {
+    num: "SECTION 06",
+    title: "Part 2 · 同一副身体，两种相反的心智（Figure 2 动态互补 & Figure 3 几何降维）",
+    note: "Argon 在同一张暖纸页还原 Figure 2（8项动态任务零重叠分布）+ Figure 3（顶置3D坐标解算 vs 手腕2D居中对齐矢量图）+ 实拍对比；Codex 拆为 10、11 两张卡",
+    argon: [5],
+    codex: [9, 10]
+  },
+  {
+    num: "SECTION 07",
+    title: "Part 2 · 思考成本悬殊反差（Figure 4 单步中位数、Figure 5 被拒跃升、Figure 6 酒瓶前 5 步）",
+    note: "Argon 在深炭黑数据页完整呈现 186 vs 948、被拒后 2.86× 真实命令调用链（32 → unreachable → 153 tokens）及最高 1,546× 对比表；Codex 拆为 12、13 两张卡",
+    argon: [6],
+    codex: [11, 12]
+  },
+  {
+    num: "SECTION 08",
+    title: "Part 2 · Case Study 1（酒杯提瓶）& Case Study 2（风扇吹偏球）全步骤复盘",
+    note: "Argon 在单页并列两组完整 Call 1–5 / Step 1–3 Token 轨迹与「43步 vs 99步」鲁莽代价框；Codex 拆为 14、15 两张卡",
+    argon: [7],
+    codex: [13, 14]
+  },
+  {
+    num: "SECTION 09",
+    title: "Conclusions 五大结论 & What's Next 四大方向（收尾页视觉）",
+    note: "Argon 严格对齐第一篇小红书尾页（深炭黑底 + X 光牡丹 + 红色光学准星 + 底部巨幅渐变 ARKEVO 字标）；Codex 拆为 16 结论、17 方向、18 参考文献共 3 张卡",
+    argon: [8],
+    codex: [15, 16, 17]
+  }
+];
+
+const MAPPED_6 = [
+  {
+    num: "SECTION 01",
+    title: "封面对比（Argon 拓扑 A 满版宣言 vs. Codex 6页版痛点提问封面）",
+    note: "Argon：当最聪明的大模型拥有身体，智能与控制隔着什么？｜Codex 6页版：AI 会拿酒瓶，怎么就夹碎了鸡蛋？",
+    argon: [0],
+    codex: [0]
+  },
+  {
+    num: "SECTION 02",
+    title: "实验设置与 19 项结果矩阵（Argon 全表 vs. Codex 进度条概览）",
+    note: "Argon 给出全部 19 项任务名称与三模型矩阵；Codex 6页版简化为 10/19、7/19、4/19 进度格",
+    argon: [1],
+    codex: [1]
+  },
+  {
+    num: "SECTION 03",
+    title: "动态交互与两种心智（Argon Finding 1 + Part 2 vs. Codex 动态任务单页）",
+    note: "Argon 分页详述 System 2/1 与 8 项动态任务互补表；Codex 6页版浓缩为 1 张动态任务对比",
+    argon: [2, 5],
+    codex: [2]
+  },
+  {
+    num: "SECTION 04",
+    title: "酒瓶实验与思考 Token 成本（Argon Fig 4/5/6 + Case 1/2 vs. Codex 酒瓶实验单页）",
+    note: "Argon 完整展示 Fig 4/5/6 数据与两个 Case Study 的每步调用链；Codex 6页版浓缩为酒瓶实验 1 张卡",
+    argon: [6, 7],
+    codex: [3]
+  },
+  {
+    num: "SECTION 05",
+    title: "共同盲点：好奇心、物理谨慎度、身体感知与基础感知",
+    note: "Argon 用 2 张图文页详列 6 个具体实验案例与 Ground Truth 推书参考解；Codex 6页版浓缩为「共同盲点」1 张卡",
+    argon: [3, 4],
+    codex: [4]
+  },
+  {
+    num: "SECTION 06",
+    title: "结论与未来演进方向（收尾页对比）",
+    note: "Argon 完整包含 5 条结论 + 4 个方向 + 牡丹准星巨幅 ARKEVO 字标收尾；Codex 6页版为「下一步」收尾卡",
+    argon: [8],
+    codex: [5]
+  }
+];
+
+const ARGON_COPY = `【推荐标题】ARKEVO｜当最聪明的大模型拥有身体（18字）
+
+前沿大模型的智能，究竟能在物理世界走多远？
+
+在 Arkevo 最新发表的研究《物理世界中的前沿智能（Frontier intelligence in the physical world）》（By Yuxin Chen & Yi Zhang）中，我们在 NVIDIA Isaac Sim / Isaac Lab 物理仿真环境中构建了 19 项桌面具身任务，让 Fable 5.2、Astra 6.2 与 Astra 6（均开启高推理档）直接作为双臂机器人的控制器，系统测量了前沿具身智能的能力边界与思维性格。
+
+全量实验结果速览：
+• Fable 5.2：解决 10 / 19 项（平均分 60.3）
+• Astra 6.2：解决 7 / 19 项（平均分 47.4）
+• Astra 6：解决 4 / 19 项（平均分 28.9）
+
+━━━━━━━━━━━━━━
+Part 1｜SOTA 模型的五大物理能力边界：智能已经走在身体前面
+
+1. 动态交互（Dynamics）：擅长观察与推演规律，但无法实时反应
+模型的「慢思考（System 2）」已经很强，在变速正反转转盘（耐心等待 24 次反转后慢速取椒）和不规则伸手的共享果盘上，Fable 5.2 4/4 全过；但一旦遇到只发生一次、无法靠周期预测的反弹橙子（3.9 秒掉下桌），或需要精细力控的往复摆动球（算准延迟与时机却在抬起时用力过猛把球挤飞），「快闭环（System 1）」几乎缺失，0/4 全败。
+
+2. 好奇心（Curiosity）：目标导向搜索极强，但缺乏主动探索环境的内驱力
+当指令要找的粉色积木不在视野内时，Fable 5.2 能连续拉开 3 个抽屉、逐一掀开盒盖排除诱饵找出目标（4/4 全过）；但当桌面明处放着 2 枚戒指、抽屉与盒内还藏着 3 枚时，三款模型全都只数了明处的 2 枚就按钮确认，无一主动拉开抽屉。模型会核实已有的疑问，却不会主动去寻找新疑问。
+
+3. 物理谨慎度（Caution）：能算出毫米级空间几何，却不会随物体调节力与速度
+在紧凑高脚酒杯阵中提酒瓶时，Fable 5.2 与 Astra 6.2 都能做到毫米级对齐、零碰杯垂直提出；但面对易碎的生鸡蛋（Astra 6.2 施加约 12.6N、Astra 6 施加 24N，全部捏碎）和装满至杯沿的水杯（Astra 6.2 以 0.75 m/s 移速洒出，Fable 5.2 慢速移动同样溢出），所有模型都有小心的意图，却没有小心的执行。
+
+4. 身体感知（Body Sense）：把整条双臂当指尖，不懂用工具与自身臂展
+机器人拥有两条完整机械臂，模型却像只有两副指尖——既不会横放前臂阻拦被风扇吹偏的小球，还会在盯着指尖时让手臂上方的相机支架撞上人手；指令不点名工具时，绝不会想到推桌上的书去把远处滚球挡回可及范围；面对够不到的目标，Fable 5.2 连续 5 次伸向工作区外，Astra 6.2 36 次伸手中有 18 次因超出臂展被拒绝。
+
+5. 基础感知（Basic Perception）：暗光视觉退化且不自知，力觉完全缺失
+找空杯投方糖时，Fable 5.2 低头查看却把杯内昏暗阴影误判为空杯，且意识不到低对比度画面不可信；而捏碎鸡蛋、洒水与挤飞小球，都源于接口缺乏力反馈——再强的语言推理也恢复不出缺失的物理信号。
+
+━━━━━━━━━━━━━━
+Part 2｜同一副身体，两种截然相反的心智
+
+对比 Fable 5.2 与 Astra 6.2，我们发现了两种互补的具身思维范式：
+• Fable 5.2（先想透再动）：用语言在脑中重建 3D 场景，从顶置斜视图推算比例尺与绝对坐标（如酒瓶坐标 (0.08, -0.26, 1.08)）。在 4 项可观察规律的动态任务上 4/4 全过，43 步即可完成复杂搜索。
+• Astra 6.2（把动作作为推理的一部分 / Epistemic Action）：用主动感知简化几何，先粗略移到目标上方并把夹爪垂直朝下，让手腕相机把 3D 难题降维成 2D 居中对齐问题（偏差 6mm）。在风扇吹偏球与摆动球上靠廉价、可重复的快速试错（第 3 次抓获）胜出。
+
+思考成本的悬殊反差：
+• 相同高推理档下，Astra 6.2 单步思考 Token 中位数仅为 Fable 5.2 的约 1/5（186 vs 948）；
+• 常规动作仅花 32–174 tokens，一旦动作被运动规划器拒绝（unreachable），下一步思考量立刻跳升 2.86×（174 → 498 tokens）；
+• 在酒杯阵提瓶任务上，把夹爪移到酒瓶上方，Astra 6.2 仅花 444 tokens，Fable 5.2 (high) 花了 13,295 tokens（30 倍），max 档更飙升至 208,496 tokens（470 倍，单次调用最高相差 1,546 倍）！
+
+━━━━━━━━━━━━━━
+What's Next｜迈向下一代具身智能的四个方向
+
+1. 从「先想后动」走向「边动边想」（视觉、推理与运动同频并行）
+2. 赋予模型一副「能感觉到」的身体（引入触觉、力觉与本体姿态感知）
+3. 让好奇心与物理谨慎成为模型出厂的默认习惯
+4. 同一个模型，融合「深度规划」与「动作探路」两种心智
+
+完整交互报告与 19 项实验视频实录：
+arkevo.ai/blog/frontier-intelligence-in-the-physical-world/
+
+#ARKEVO #具身智能 #EmbodiedAI #多模态大模型 #机器人 #PhysicalAI #前沿AI研究 #人工智能`;
+
+const CODEX_COPY = `━━━ 【Codex 18页完整版发布文案】 ━━━
+标题：物理世界中的前沿智能
+
+正文：
+前沿模型的智能，能带到物理世界多远？
+
+我们让 Fable 5.2、Astra 6.2 和 Astra 6 直接控制同一台双臂机器人，在 NVIDIA Isaac 仿真里完成 19 项桌面任务。物体在动，目标会藏起来，鸡蛋会破，手臂也有够不到的地方。三款模型分别完成 10、7、4 项。
+
+它们表现最好时，已经能看出变速转盘的规律，耐心等了 24 次反转才下手，也能从一圈高脚杯中把酒瓶平稳取出。换一道题，三个模型只数到了眼前的两个圆环，谁都没去找藏在抽屉和盒子里的另外三个。夹生鸡蛋时，它们都试着一点一点合拢夹爪，结果还是把蛋夹碎了。
+
+得分最高的两款模型还展示了两种解法。Fable 5.2 先在语言里重建场景，算清楚再动。Astra 6.2 会先移动手腕摄像头，把难算的三维问题变成画面里容易看清的二维问题。两个模型都完成了取酒瓶任务。只看把夹爪移到瓶口上方的阶段，推理量分别是 13,295 和 444 token。
+
+滑动看 19 项任务的完整结果、五项能力发现，以及取酒瓶和接风吹小球的逐步对照。
+
+实验是在仿真里做的，模型思考时世界会暂停。接下来要验证的是，当世界继续变化、动作也不能停时，模型还能做多少。
+
+原文作者　Yuxin Chen、Yi Zhang
+ARKEVO · 2026 年 11 月 25 日
+#具身智能 #机器人 #大模型 #机器人仿真
+
+
+━━━ 【Codex 6页精简版发布文案】 ━━━
+标题：AI会拿酒瓶，怎么就夹碎了鸡蛋？
+
+正文：
+机械臂伸进一圈高脚杯，稳稳提起中间的酒瓶，一只杯子都没碰。轮到夹生鸡蛋，三个大模型都把蛋夹碎了。
+
+我们让 Fable 5.2、Astra 6.2 和 Astra 6 用同一台双臂机器人做了 19 项桌面仿真任务，分别完成 10 项、7 项和 4 项。有几道题更能说明它们各自擅长什么。
+
+🫑 转盘不断变速、反转。Fable 5.2 守在边上，等过 24 次反转，趁转盘慢下来把甜椒拿走。轮到接被风扇吹偏的小球，它反复算球会滚到哪儿，还是漏接。Astra 6.2 则在两次扑空后，第三次接住了。
+
+🍷 两个模型都取出了酒瓶。Fable 5.2 根据俯视图推算瓶口的三维坐标。Astra 6.2 先移动手腕摄像头，从正上方看，再对准瓶口。光是让夹爪到达瓶口上方，两种做法分别用了 13,295 和 444 个推理 token，差了约 30 倍。
+
+🥚 三个模型都知道该轻夹，也都试着一点点合拢夹爪。这套实验接口没有力反馈，它们看得到夹爪在动，感受不到夹力有多大。
+
+还有一个实验条件：模型思考时，仿真会暂停。现实里的小球会继续滚，杯里的水也会继续晃。机器人既需要在动作中继续观察和调整，也得感知手上用了多少力。
+
+如果只能先补一项，你会选「动作中及时调整」，还是「手上有轻重」？
+
+#具身智能 #机器人 #大模型 #机器人仿真`;
+
+let currentCodexMode = "18";
+let currentView = "mapped";
+let argonIdx = 0;
+let codexIdx = 0;
+
+function getCodexList() {
+  return currentCodexMode === "18" ? CODEX_18_PAGES : CODEX_6_PAGES;
+}
+
+function getMappedList() {
+  return currentCodexMode === "18" ? MAPPED_18 : MAPPED_6;
+}
+
+function openLightbox(src, title) {
+  const lb = document.getElementById("lightbox");
+  document.getElementById("lbImg").src = src;
+  document.getElementById("lbCaption").textContent = title;
+  lb.classList.add("open");
+}
+
+document.getElementById("lbClose").addEventListener("click", () => {
+  document.getElementById("lightbox").classList.remove("open");
+});
+document.getElementById("lightbox").addEventListener("click", (e) => {
+  if (e.target.id === "lightbox") document.getElementById("lightbox").classList.remove("open");
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") document.getElementById("lightbox").classList.remove("open");
+});
+
+function renderMapped() {
+  const container = document.getElementById("view-mapped");
+  const list = getMappedList();
+  const codexPages = getCodexList();
+  const codexLabel = currentCodexMode === "18" ? "CODEX · 18页完整版" : "CODEX · 6页精简版";
+
+  container.innerHTML = list.map(sec => {
+    const aClass = sec.argon.length === 1 ? "" : (sec.argon.length === 2 ? "multi-2" : "multi-3");
+    const cClass = sec.codex.length === 1 ? "" : (sec.codex.length === 2 ? "multi-2" : "multi-3");
+
+    const aCards = sec.argon.map(idx => {
+      const p = ARGON_PAGES[idx];
+      return `
+        <div class="img-card" onclick="openLightbox('${p.file}', 'Gemini 4 Argon — ${p.title}')">
+          <img src="${p.file}" loading="lazy" alt="${p.title}">
+          <div class="img-cap"><span>${p.title}</span><span>点击放大 ↗</span></div>
+        </div>
+      `;
+    }).join("");
+
+    const cCards = sec.codex.map(idx => {
+      const p = codexPages[idx];
+      return `
+        <div class="img-card" onclick="openLightbox('${p.file}', 'Codex — ${p.title}')">
+          <img src="${p.file}" loading="lazy" alt="${p.title}">
+          <div class="img-cap"><span>${p.title}</span><span>点击放大 ↗</span></div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="section-pair">
+        <div class="sp-header">
+          <div class="sp-title"><span class="sp-num">${sec.num}</span><span>${sec.title}</span></div>
+          <div class="sp-note">${sec.note}</div>
+        </div>
+        <div class="sp-grid">
+          <div class="sp-col">
+            <div class="col-label"><span class="dot-a">● GEMINI 4 ARGON（9页套图版）</span><span>${sec.argon.length} 张卡片</span></div>
+            <div class="cards-wrap ${aClass}">${aCards}</div>
+          </div>
+          <div class="sp-col">
+            <div class="col-label"><span class="dot-c">● ${codexLabel}</span><span>${sec.codex.length} 张卡片</span></div>
+            <div class="cards-wrap ${cClass}">${cCards}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderCarousel() {
+  const codexPages = getCodexList();
+  if (codexIdx >= codexPages.length) codexIdx = 0;
+
+  document.getElementById("codexCarouselTitle").textContent =
+    currentCodexMode === "18" ? "右：Codex（18 页完整版）" : "右：Codex（6 页精简版）";
+
+  const aPage = ARGON_PAGES[argonIdx];
+  document.getElementById("argonActiveImg").src = aPage.file;
+  document.getElementById("argonCounter").textContent = `${argonIdx + 1} / ${ARGON_PAGES.length}`;
+  document.getElementById("argonPrev").disabled = argonIdx === 0;
+  document.getElementById("argonNext").disabled = argonIdx === ARGON_PAGES.length - 1;
+  document.getElementById("argonFrame").onclick = () => openLightbox(aPage.file, `Gemini 4 Argon — ${aPage.title}`);
+
+  const cPage = codexPages[codexIdx];
+  document.getElementById("codexActiveImg").src = cPage.file;
+  document.getElementById("codexCounter").textContent = `${codexIdx + 1} / ${codexPages.length}`;
+  document.getElementById("codexPrev").disabled = codexIdx === 0;
+  document.getElementById("codexNext").disabled = codexIdx === codexPages.length - 1;
+  document.getElementById("codexFrame").onclick = () => openLightbox(cPage.file, `Codex — ${cPage.title}`);
+
+  document.getElementById("argonThumbs").innerHTML = ARGON_PAGES.map((p, i) => `
+    <div class="t-item ${i === argonIdx ? 'active' : ''}" onclick="setArgonIdx(${i})">
+      <img src="${p.file}" alt="">
+    </div>
+  `).join("");
+
+  document.getElementById("codexThumbs").innerHTML = codexPages.map((p, i) => `
+    <div class="t-item ${i === codexIdx ? 'active' : ''}" onclick="setCodexIdx(${i})">
+      <img src="${p.file}" alt="">
+    </div>
+  `).join("");
+}
+
+window.setArgonIdx = (i) => { argonIdx = i; renderCarousel(); };
+window.setCodexIdx = (i) => { codexIdx = i; renderCarousel(); };
+
+document.getElementById("argonPrev").addEventListener("click", () => { if (argonIdx > 0) { argonIdx--; renderCarousel(); } });
+document.getElementById("argonNext").addEventListener("click", () => { if (argonIdx < ARGON_PAGES.length - 1) { argonIdx++; renderCarousel(); } });
+document.getElementById("codexPrev").addEventListener("click", () => { if (codexIdx > 0) { codexIdx--; renderCarousel(); } });
+document.getElementById("codexNext").addEventListener("click", () => {
+  const len = getCodexList().length;
+  if (codexIdx < len - 1) { codexIdx++; renderCarousel(); }
+});
+
+function renderSheet() {
+  const codexPages = getCodexList();
+  document.getElementById("codexSheetHdr").textContent =
+    currentCodexMode === "18" ? "右：Codex 18 页完整版全套预览（点击放大）" : "右：Codex 6 页精简版全套预览（点击放大）";
+  document.getElementById("codexSheetCount").textContent = `${codexPages.length} CARDS · 1800×2400`;
+
+  document.getElementById("argonSheet").innerHTML = ARGON_PAGES.map(p => `
+    <div class="img-card" onclick="openLightbox('${p.file}', 'Gemini 4 Argon — ${p.title}')">
+      <img src="${p.file}" loading="lazy" alt="${p.title}">
+      <div class="img-cap"><span>${p.title}</span></div>
+    </div>
+  `).join("");
+
+  document.getElementById("codexSheet").innerHTML = codexPages.map(p => `
+    <div class="img-card" onclick="openLightbox('${p.file}', 'Codex — ${p.title}')">
+      <img src="${p.file}" loading="lazy" alt="${p.title}">
+      <div class="img-cap"><span>${p.title}</span></div>
+    </div>
+  `).join("");
+}
+
+function renderCopy() {
+  document.getElementById("argonCopyText").textContent = ARGON_COPY;
+  document.getElementById("codexCopyText").textContent = CODEX_COPY;
+}
+
+function updateAll() {
+  renderMapped();
+  renderCarousel();
+  renderSheet();
+  renderCopy();
+}
+
+document.querySelectorAll("#codexModeGroup .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#codexModeGroup .seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentCodexMode = btn.dataset.codex;
+    codexIdx = 0;
+    updateAll();
+  });
+});
+
+document.querySelectorAll("#viewModeGroup .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#viewModeGroup .seg-btn").forEach(b => b.classList.remove("active", "accent"));
+    btn.classList.add("active", "accent");
+    currentView = btn.dataset.view;
+    ["mapped", "carousel", "sheet", "copy"].forEach(v => {
+      document.getElementById(`view-${v}`).classList.toggle("hidden", v !== currentView);
+    });
+  });
+});
+
+updateAll();
+</script>
+</body>
+</html>
