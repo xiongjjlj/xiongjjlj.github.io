@@ -1,1 +1,27 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=https://rixu.feixiong.me/"><title>日序 · 私人工作台</title></head><body><a href="https://rixu.feixiong.me/" rel="noreferrer">进入日序私人工作台</a></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>进入日序</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#fbfaf6;color:#26322e;font:16px system-ui}main{width:min(86vw,360px);border-top:3px solid #a63e2c;padding:24px 0}h1{font:600 44px Georgia,"Songti SC",serif;margin:0}p{margin:18px 0 28px}a{color:#273935;text-underline-offset:4px;margin-right:20px}
+  </style>
+</head>
+<body>
+  <main><h1>日序</h1><p>正在打开你的个人工作台…</p>
+    <a id="primary" href="https://rixu.feixiong.me/">进入工作台</a>
+    <a id="alternate" href="https://rixu-personal-desk.fei-w-xiong-99f.workers.dev/">备用入口</a>
+  </main>
+  <script>
+    const primary = document.getElementById("primary").href;
+    const alternate = document.getElementById("alternate").href;
+    const timeout = setTimeout(() => location.replace(alternate), 4000);
+    fetch(primary + "ready", {mode:"cors", credentials:"omit", cache:"no-store", referrerPolicy:"no-referrer"})
+      .then(response => { clearTimeout(timeout); location.replace(response.status === 204 ? primary : alternate); })
+      .catch(() => { clearTimeout(timeout); location.replace(alternate); });
+  </script>
+</body>
+</html>
